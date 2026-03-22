@@ -12,52 +12,80 @@ export interface FGProbability {
 export const FG_PROBABILITIES: FGProbability[] = [
   {
     minDistance: 0,
+    maxDistance: 19,
+    nflMakePercent: 0.99,
+    cfbMakePercent: 0.98,
+    notes: 'Nearly automatic (PAT range)'
+  },
+  {
+    minDistance: 20,
+    maxDistance: 24,
+    nflMakePercent: 0.97,
+    cfbMakePercent: 0.95,
+    notes: 'Chip shot, expected make'
+  },
+  {
+    minDistance: 25,
     maxDistance: 29,
-    nflMakePercent: 0.96,
+    nflMakePercent: 0.95,
     cfbMakePercent: 0.91,
-    notes: 'Near-certain'
+    notes: 'Short range, high confidence'
   },
   {
     minDistance: 30,
+    maxDistance: 34,
+    nflMakePercent: 0.92,
+    cfbMakePercent: 0.85,
+    notes: 'Comfortable for most college kickers'
+  },
+  {
+    minDistance: 35,
     maxDistance: 39,
     nflMakePercent: 0.88,
-    cfbMakePercent: 0.82,
-    notes: 'High confidence'
+    cfbMakePercent: 0.78,
+    notes: 'Routine, but more variance than NFL'
   },
   {
     minDistance: 40,
     maxDistance: 44,
-    nflMakePercent: 0.78,
-    cfbMakePercent: 0.71,
-    notes: 'Moderate'
+    nflMakePercent: 0.82,
+    cfbMakePercent: 0.69,
+    notes: 'Mid-range; talent gap shows here'
   },
   {
     minDistance: 45,
     maxDistance: 49,
-    nflMakePercent: 0.65,
+    nflMakePercent: 0.73,
     cfbMakePercent: 0.58,
-    notes: 'Coin flip zone'
+    notes: 'Noticeable miss risk; coach\'s gamble'
   },
   {
     minDistance: 50,
     maxDistance: 54,
-    nflMakePercent: 0.52,
+    nflMakePercent: 0.62,
     cfbMakePercent: 0.45,
-    notes: 'Below 50/50 in CFB'
+    notes: 'Coin-flip; only stronger programs attempt'
   },
   {
     minDistance: 55,
     maxDistance: 59,
-    nflMakePercent: 0.38,
-    cfbMakePercent: 0.31,
-    notes: 'Low probability'
+    nflMakePercent: 0.47,
+    cfbMakePercent: 0.30,
+    notes: 'Rare attempt; elite leg required'
   },
   {
     minDistance: 60,
+    maxDistance: 64,
+    nflMakePercent: 0.28,
+    cfbMakePercent: 0.14,
+    notes: 'Hail Mary territory'
+  },
+  {
+    minDistance: 65,
     maxDistance: 100,
-    nflMakePercent: 0.20,
-    cfbMakePercent: 0.15,
-    notes: 'Almost never kick'
+    nflMakePercent: 0.10,
+    cfbMakePercent: 0.05,
+    notes: 'FBS record — Ove Johansson, Abilene Christian, 1976'
   }
 ];
 

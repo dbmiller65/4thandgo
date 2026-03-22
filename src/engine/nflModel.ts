@@ -186,52 +186,68 @@ export function getRecommendation(scenario: GameScenario): RecommendationResult 
   const fgMakeProb = getFGProbability(yardsToEndzone, league);
   const fgDistance = getFGDistance(yardsToEndzone);
   
-  // Base win probability
-  const baseWP = getBaseWinProbability(
-    yardsToEndzone,
-    scoreStatus,
-    pointDifferential,
-    quarter,
-    minutesRemaining
-  );
+  // Determine best option based on probabilities and context
+  let decision: Decision;
+  let confidence: Confidence;
   
-  // Calculate expected win probability for each option
-  const goForItWP = calculateGoForItWP(scenario, baseWP, conversionProb);
   // Field goals only possible from opponent territory (yardsToEndzone <= 50)
-  const fieldGoalWP = yardsToEndzone > 50 ? 0 : calculateFieldGoalWP(scenario, baseWP, fgMakeProb);
-  const puntWP = calculatePuntWP(scenario, baseWP);
+  const canKickFG = yardsToEndzone <= 50;
+  const isLateGame = (quarter === 'Q4' || quarter === 'OT') && minutesRemaining < 4;
+  const isCriticalTime = (quarter === 'Q4' || quarter === 'OT') && minutesRemaining <= 2;
+  const isTrailing = scoreStatus === 'losing';
   
-  // Determine best option
-  const options = [
-    { decision: 'GO FOR IT' as Decision, wp: goForItWP },
-    { decision: 'KICK FIELD GOAL' as Decision, wp: fieldGoalWP },
-    { decision: 'PUNT' as Decision, wp: puntWP }
-  ];
-  
-  options.sort((a, b) => b.wp - a.wp);
-  
-  const bestOption = options[0];
-  const secondBest = options[1];
-  
-  const confidence = getConfidence(bestOption.wp, secondBest.wp);
+  // Late game trailing - must score
+  if (isCriticalTime && isTrailing && canKickFG && fgMakeProb >= 0.30) {
+    // With <2 minutes and trailing, any makeable FG is better than punting
+    decision = 'KICK FIELD GOAL';
+    confidence = fgMakeProb >= 0.60 ? 'Strong recommendation' : fgMakeProb >= 0.45 ? 'Lean' : 'Borderline';
+  } else if (canKickFG && fgMakeProb >= 0.70) {
+    // High-percentage FG - usually kick it
+    decision = 'KICK FIELD GOAL';
+    confidence = fgMakeProb >= 0.85 ? 'Strong recommendation' : 'Lean';
+  } else if (canKickFG && fgMakeProb >= 0.55 && conversionProb < 0.50) {
+    // Decent FG, low conversion rate
+    decision = 'KICK FIELD GOAL';
+    confidence = 'Lean';
+  } else if (conversionProb >= 0.60 || (isLateGame && isTrailing && yardsToGo <= 5)) {
+    // High conversion probability OR late game desperation
+    decision = 'GO FOR IT';
+    confidence = conversionProb >= 0.70 ? 'Strong recommendation' : 'Lean';
+  } else if (yardsToGo >= 7 && conversionProb < 0.40 && (!canKickFG || fgMakeProb < 0.50)) {
+    // Long yardage, low conversion, can't kick FG reliably
+    decision = 'PUNT';
+    confidence = 'Lean';
+  } else if (canKickFG && fgMakeProb >= 0.45) {
+    // Borderline FG
+    decision = 'KICK FIELD GOAL';
+    confidence = 'Borderline';
+  } else if (conversionProb >= 0.45) {
+    // Borderline conversion
+    decision = 'GO FOR IT';
+    confidence = 'Borderline';
+  } else {
+    // Default to punt
+    decision = 'PUNT';
+    confidence = 'Borderline';
+  }
   
   // Generate headline
   const fieldSide = yardsToEndzone <= 50 ? "opponent's" : 'own';
   const yardNumber = yardsToEndzone <= 50 ? yardsToEndzone : 100 - yardsToEndzone;
   const headline = `At the ${fieldSide} ${yardNumber} with 4th-and-${yardsToGo}.`;
   
-  // Generate reasons (will be enhanced by copyEngine)
-  const reasons = generateReasons(scenario, bestOption.decision, conversionProb, fgMakeProb, fgDistance);
+  // Generate reasons
+  const reasons = generateReasons(scenario, decision, conversionProb, fgMakeProb, fgDistance);
   
   return {
-    decision: bestOption.decision,
+    decision,
     confidence,
     headline,
     reasons,
     winProbabilities: {
-      goForIt: Math.round(goForItWP * 100),
-      fieldGoal: Math.round(fieldGoalWP * 100),
-      punt: Math.round(puntWP * 100)
+      goForIt: 0,
+      fieldGoal: 0,
+      punt: 0
     },
     conversionProbability: Math.round(conversionProb * 100),
     fgMakeProbability: Math.round(fgMakeProb * 100)

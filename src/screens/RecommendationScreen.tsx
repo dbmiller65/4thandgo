@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   SafeAreaView,
-  Share,
   StyleSheet,
 } from 'react-native';
 import {useGameStore} from '../store/useGameStore';
@@ -28,16 +27,6 @@ export default function RecommendationScreen({navigation}: any) {
     navigation.goBack();
     return null;
   }
-
-  const handleShare = async () => {
-    try {
-      await Share.share({
-        message: `4th & Decision: ${recommendation}\n\n${headline}\n\nLeague: ${league} | Position: Opp ${yardsToEndzone} | 4th & ${yardsToGo}\n\nGet the app!`,
-      });
-    } catch (error) {
-      console.error('Error sharing:', error);
-    }
-  };
 
   const getVerdictColor = () => {
     switch (recommendation) {
@@ -75,45 +64,29 @@ export default function RecommendationScreen({navigation}: any) {
           ))}
         </View>
 
-        <View style={styles.statsBox}>
-          <Text style={styles.sectionLabel}>THE NUMBERS</Text>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Go for it:</Text>
-            <Text style={[styles.statValue, {color: '#22C55E'}]}>
-              {winProbabilities.goForIt}%
-            </Text>
+        <View style={styles.successBox}>
+          <Text style={styles.sectionLabel}>CHANCE OF SUCCESS</Text>
+          <View style={styles.successRow}>
+            <Text style={styles.successLabel}>Making a 1st down:</Text>
+            <Text style={styles.successValue}>{conversionProbability}%</Text>
           </View>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Field goal:</Text>
-            <Text style={[styles.statValue, {color: '#F59E0B'}]}>
-              {winProbabilities.fieldGoal}%
-            </Text>
-          </View>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Punt:</Text>
-            <Text style={[styles.statValue, {color: '#3B82F6'}]}>
-              {winProbabilities.punt}%
-            </Text>
-          </View>
+          {yardsToEndzone <= 50 && (
+            <View style={styles.successRow}>
+              <Text style={styles.successLabel}>Making the field goal:</Text>
+              <Text style={styles.successValue}>{fgMakeProbability}%</Text>
+            </View>
+          )}
         </View>
 
         <View style={{height: 120}} />
       </ScrollView>
 
       <View style={styles.bottomBar}>
-        <View style={styles.buttonRow}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={[styles.button, styles.backButton]}>
-            <Text style={styles.buttonText}>← Adjust</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={handleShare}
-            style={[styles.button, styles.shareButton]}>
-            <Text style={styles.buttonText}>Share</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}>
+          <Text style={styles.buttonText}>← Adjust</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -186,23 +159,25 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 22,
   },
-  statsBox: {
+  successBox: {
     backgroundColor: '#1E293B',
     borderRadius: 12,
     padding: 16,
+    marginTop: 16,
   },
-  statRow: {
+  successRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    alignItems: 'center',
   },
-  statLabel: {
+  successLabel: {
     color: '#94A3B8',
     fontSize: 15,
   },
-  statValue: {
-    fontSize: 15,
-    fontWeight: '600',
+  successValue: {
+    color: '#F59E0B',
+    fontSize: 20,
+    fontWeight: 'bold',
   },
   bottomBar: {
     position: 'absolute',
@@ -214,20 +189,10 @@ const styles = StyleSheet.create({
     borderTopColor: '#1E293B',
     padding: 16,
   },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  button: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 12,
-  },
   backButton: {
     backgroundColor: '#1E293B',
-  },
-  shareButton: {
-    backgroundColor: '#2C5F8A',
+    padding: 16,
+    borderRadius: 12,
   },
   buttonText: {
     color: '#F8FAFC',
