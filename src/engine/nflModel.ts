@@ -197,10 +197,10 @@ export function getRecommendation(scenario: GameScenario): RecommendationResult 
   const isTrailing = scoreStatus === 'losing';
   
   // Late game trailing - must score
-  if (isCriticalTime && isTrailing && canKickFG && fgMakeProb >= 0.30) {
-    // With <2 minutes and trailing, any makeable FG is better than punting
+  if (isCriticalTime && isTrailing && canKickFG && fgMakeProb >= 0.10) {
+    // With <2 minutes and trailing, any FG attempt is better than punting (game over)
     decision = 'KICK FIELD GOAL';
-    confidence = fgMakeProb >= 0.60 ? 'Strong recommendation' : fgMakeProb >= 0.45 ? 'Lean' : 'Borderline';
+    confidence = fgMakeProb >= 0.50 ? 'Strong recommendation' : fgMakeProb >= 0.30 ? 'Lean' : 'Borderline';
   } else if (canKickFG && fgMakeProb >= 0.70) {
     // High-percentage FG - usually kick it
     decision = 'KICK FIELD GOAL';
@@ -290,13 +290,24 @@ function generateReasons(
   }
   
   if (decision === 'KICK FIELD GOAL') {
-    reasons.push(`At ${fgDistance} yards, your kicker should convert this ${Math.round(fgMakeProb * 100)}% of the time — take the points.`);
+    const isCriticalTime = (quarter === 'Q4' || quarter === 'OT') && minutesRemaining <= 2;
     
-    if (scoreStatus === 'losing' && pointDifferential <= 7) {
-      reasons.push('Three points here keeps you within one score and maintains pressure.');
+    if (isCriticalTime && scoreStatus === 'losing') {
+      reasons.push(`With ${minutesRemaining} minute${minutesRemaining !== 1 ? 's' : ''} left and trailing, you MUST attempt points — punting ends the game.`);
+      if (fgMakeProb < 0.40) {
+        reasons.push(`Even at ${Math.round(fgMakeProb * 100)}% from ${fgDistance} yards, this is your only chance to score.`);
+      } else {
+        reasons.push(`At ${fgDistance} yards, your kicker converts this ${Math.round(fgMakeProb * 100)}% of the time — take the points.`);
+      }
+    } else {
+      reasons.push(`At ${fgDistance} yards, your kicker should convert this ${Math.round(fgMakeProb * 100)}% of the time — take the points.`);
+      
+      if (scoreStatus === 'losing' && pointDifferential <= 7) {
+        reasons.push('Three points here keeps you within one score and maintains pressure.');
+      }
     }
     
-    if (conversionProb < 0.45) {
+    if (conversionProb < 0.45 && !(isCriticalTime && scoreStatus === 'losing')) {
       reasons.push('The risk of a failed conversion giving your opponent a short field outweighs the reward.');
     }
   }
